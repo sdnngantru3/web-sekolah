@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generator QR Code & Barcode 1D</title>
+    <!-- Memuat Tailwind CSS untuk styling modern dan responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Konfigurasi Tailwind untuk dukungan Dark Mode dan Font Inter -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Library JsBarcode untuk menghasilkan Barcode 1D (Code128) dalam format SVG -->
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+    <!-- Library qrcode-generator untuk menghasilkan QR Code murni dalam format SVG & Canvas yang tajam -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans min-h-screen flex flex-col transition-colors duration-200 selection:bg-indigo-500 selection:text-white">
+
+    <!-- Header / Navigasi Atas -->
+    <header class="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+                    <!-- Ikon QR / Barcode -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white">KodeKu Studio</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Ubah Tautan & Teks menjadi QR Code atau Barcode 1D</p>
+                </div>
+            </div>
+
+            <!-- Tombol Ganti Tema (Terang / Gelap) -->
+            <button id="themeToggle" type="button" aria-label="Ganti Tema" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <!-- Ikon Matahari (Mode Terang) -->
+                <svg id="sunIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+                <!-- Ikon Bulan (Mode Gelap) -->
+                <svg id="moonIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Kontainer Notifikasi Toast (Pengganti alert()) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Konten Utama -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- Kolom Kiri: Panel Pengaturan & Input (7 Kolom di Desktop) -->
+            <section class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6">
+                
+                <!-- 1. Input Teks atau URL -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="inputData" class="block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                            Masukkan Tautan (URL) atau Teks
+                        </label>
+                        <span id="validationBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/50">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            <span id="validationText">URL Valid</span>
+                        </span>
+                    </div>
+                    <div class="relative">
+                        <input 
+                            type="text" 
+                            id="inputData" 
+                            value="https://www.google.com" 
+                            placeholder="Contoh: https://domainanda.com atau KODE-12345"
+                            class="w-full pl-4 pr-12 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all text-sm sm:text-base"
+                        >
+                        <!-- Tombol Bersihkan Input -->
+                        <button id="clearInputBtn" type="button" title="Hapus teks" class="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                    <p id="helperNote" class="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                        Kode akan diperbarui secara otomatis saat Anda mengetik.
+                    </p>
+                </div>
+
+                <!-- 2. Pilihan Jenis Kode (QR Code vs Barcode 1D) -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-3">
+                        Pilih Jenis Kode
+                    </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <!-- Opsi QR Code -->
+                        <button type="button" id="btnTypeQR" data-type="qr" class="code-type-btn flex items-center gap-3.5 p-4 rounded-xl border-2 border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30 text-left transition-all">
+                            <div class="w-10 h-10 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <div class="font-semibold text-slate-900 dark:text-white text-sm">QR Code (2D)</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400">Ideal untuk tautan URL & pemindaian cepat HP</div>
+                            </div>
+                        </button>
+
+                        <!-- Opsi Barcode 1D (Code128) -->
+                        <button type="button" id="btnTypeBarcode" data-type="barcode" class="code-type-btn flex items-center gap-3.5 p-4 rounded-xl border-2 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-900 text-left transition-all">
+                            <div class="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 5v14M7 5v14M10 5v14M14 5v14M17 5v14M21 5v14" />
+                                </svg>
+                            </div>
+                            <div>
+                                <div class="font-semibold text-slate-900 dark:text-white text-sm">Barcode 1D (Code128)</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400">Standar industri untuk label produk & ID</div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3. Kustomisasi Warna -->
+                <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <div class="flex items-center justify-between mb-3">
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                            Kustomisasi Warna
+                        </label>
+                        <button type="button" id="resetColorsBtn" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
+                            Reset Default
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Warna Kode (Foreground) -->
+                        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                            <div>
+                                <span class="block text-xs font-medium text-slate-500 dark:text-slate-400">Warna Kode</span>
+                                <span id="fgHexText" class="text-sm font-mono font-semibold text-slate-800 dark:text-slate-200 uppercase">#0F172A</span>
+                            </div>
+                            <input type="color" id="fgColor" value="#0f172a" class="w-10 h-10 rounded-lg cursor-pointer border-0 bg-transparent p-0">
+                        </div>
+
+                        <!-- Warna Latar Belakang (Background) -->
+                        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                            <div>
+                                <span class="block text-xs font-medium text-slate-500 dark:text-slate-400">Warna Latar (Background)</span>
+                                <span id="bgHexText" class="text-sm font-mono font-semibold text-slate-800 dark:text-slate-200 uppercase">#FFFFFF</span>
+                            </div>
+                            <input type="color" id="bgColor" value="#ffffff" class="w-10 h-10 rounded-lg cursor-pointer border-0 bg-transparent p-0">
+                        </div>
+                    </div>
+                    <!-- Peringatan Kontras Rendah -->
+                    <p id="contrastWarning" class="hidden mt-2 text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                        <span>Kontras warna terlalu rendah. Pastikan warna kode lebih gelap dari latar agar mudah dipindai.</span>
+                    </p>
+                </div>
+
+                <!-- 4. Pilihan Ukuran & Opsi Tambahan -->
+                <div class="pt-2 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Pilihan Ukuran -->
+                    <div>
+                        <label for="sizeSelect" class="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
+                            Ukuran Resolusi
+                        </label>
+                        <select id="sizeSelect" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="small">Kecil (Ringkas)</option>
+                            <option value="medium" selected>Sedang (Standar)</option>
+                            <option value="large">Besar (Resolusi Tinggi)</option>
+                            <option value="xlarge">Ekstra Besar (Cetak HD)</option>
+                        </select>
+                    </div>
+
+                    <!-- Opsi Kontekstual: Koreksi Error (QR) / Tampilkan Teks (Barcode) -->
+                    <div id="qrOptionsBox">
+                        <label for="eccSelect" class="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
+                            Tingkat Koreksi Error QR
+                        </label>
+                        <select id="eccSelect" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="L">Rendah (7%) - Paling Padat</option>
+                            <option value="M" selected>Sedang (15%) - Standar</option>
+                            <option value="Q">Tinggi (25%) - Tahan Gores</option>
+                            <option value="H">Maksimal (30%) - Sangat Kuat</option>
+                        </select>
+                    </div>
+
+                    <div id="barcodeOptionsBox" class="hidden flex flex-col justify-end">
+                        <label class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 cursor-pointer select-none">
+                            <input type="checkbox" id="showBarcodeText" checked class="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500">
+                            <span class="text-sm font-medium text-slate-700 dark:text-slate-200">Tampilkan teks di bawah garis</span>
+                        </label>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- Kolom Kanan: Pratinjau Langsung & Tombol Unduh (5 Kolom di Desktop) -->
+            <section class="lg:col-span-5 lg:sticky lg:top-24 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 sm:p-8 flex flex-col items-center">
+                
+                <div class="w-full flex items-center justify-between mb-4">
+                    <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Pratinjau Langsung
+                    </h2>
+                    <span id="activeTypeBadge" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                        QR Code
+                    </span>
+                </div>
+
+                <!-- Area Tampilan Kode (Canvas / SVG Container) -->
+                <div class="w-full min-h-[280px] sm:min-h-[310px] rounded-2xl bg-slate-100/80 dark:bg-slate-950/90 border-2 border-dashed border-slate-200 dark:border-slate-800 flex items-center justify-center p-6 overflow-hidden relative transition-all">
+                    <!-- Kontainer SVG Hasil Render -->
+                    <div id="previewWrapper" class="max-w-full max-h-full flex items-center justify-center rounded-xl shadow-sm overflow-hidden transition-transform duration-200">
+                        <!-- SVG akan disisipkan secara dinamis oleh JavaScript -->
+                    </div>
+
+                    <!-- Pesan Saat Input Kosong / Error -->
+                    <div id="emptyState" class="hidden text-center p-4">
+                        <div class="w-12 h-12 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-400 mx-auto flex items-center justify-center mb-3">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                        <p id="emptyStateMessage" class="text-sm font-medium text-slate-600 dark:text-slate-300">
+                            Ketik tautan atau teks untuk membuat kode
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Informasi Dimensi -->
+                <p id="dimensionInfo" class="mt-3 text-xs text-slate-400 dark:text-slate-500 font-mono">
+                    Dimensi Ekspor: 400 × 400 px
+                </p>
+
+                <!-- Tombol Aksi Unduh & Salin -->
+                <div class="w-full mt-6 space-y-3">
+                    <div class="grid grid-cols-2 gap-3">
+                        <!-- Unduh PNG -->
+                        <button type="button" id="downloadPngBtn" class="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm shadow-sm shadow-indigo-600/20 transition-all disabled:opacity-50 disabled:pointer-events-none">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                            </svg>
+                            <span>Unduh PNG</span>
+                        </button>
+
+                        <!-- Unduh SVG -->
+                        <button type="button" id="downloadSvgBtn" class="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition-all disabled:opacity-50 disabled:pointer-events-none">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                            </svg>
+                            <span>Unduh SVG</span>
+                        </button>
+                    </div>
+
+                    <!-- Salin ke Clipboard (Gambar PNG & Teks) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button type="button" id="copyImageBtn" class="flex items-center justify-center gap-2 py-2.5 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium text-xs sm:text-sm transition-all disabled:opacity-50 disabled:pointer-events-none">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            <span>Salin Gambar</span>
+                        </button>
+
+                        <button type="button" id="copyTextBtn" class="flex items-center justify-center gap-2 py-2.5 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium text-xs sm:text-sm transition-all disabled:opacity-50 disabled:pointer-events-none">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                            </svg>
+                            <span>Salin Tautan/Teks</span>
+                        </button>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer Sederhana -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+        <p>Semua proses pembuatan QR Code dan Barcode berjalan 100% lokal di browser Anda demi keamanan privasi.</p>
+    </footer>
+
+    <!-- Logika Aplikasi JavaScript -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- State Aplikasi ---
+            const state = {
+                text: 'https://www.google.com',
+                type: 'qr', // 'qr' atau 'barcode'
+                fgColor: '#0f172a',
+                bgColor: '#ffffff',
+                size: 'medium', // 'small', 'medium', 'large', 'xlarge'
+                ecc: 'M', // 'L', 'M', 'Q', 'H'
+                showBarcodeText: true,
+                currentSvgString: '',
+                exportWidth: 400,
+                exportHeight: 400
+            };
+
+            // Konfigurasi dimensi berdasarkan pilihan ukuran
+            const sizePresets = {
+                small:  { qrSize: 256, barcodeWidth: 1.5, barcodeHeight: 60,  fontSize: 12 },
+                medium: { qrSize: 400, barcodeWidth: 2.0, barcodeHeight: 90,  fontSize: 15 },
+                large:  { qrSize: 600, barcodeWidth: 3.0, barcodeHeight: 130, fontSize: 20 },
+                xlarge: { qrSize: 900, barcodeWidth: 4.0, barcodeHeight: 180, fontSize: 26 }
+            };
+
+            // --- Referensi Elemen DOM ---
+            const els = {
+                html: document.documentElement,
+                themeToggle: document.getElementById('themeToggle'),
+                inputData: document.getElementById('inputData'),
+                clearInputBtn: document.getElementById('clearInputBtn'),
+                validationBadge: document.getElementById('validationBadge'),
+                validationText: document.getElementById('validationText'),
+                helperNote: document.getElementById('helperNote'),
+                btnTypeQR: document.getElementById('btnTypeQR'),
+                btnTypeBarcode: document.getElementById('btnTypeBarcode'),
+                fgColor: document.getElementById('fgColor'),
+                bgColor: document.getElementById('bgColor'),
+                fgHexText: document.getElementById('fgHexText'),
+                bgHexText: document.getElementById('bgHexText'),
+                resetColorsBtn: document.getElementById('resetColorsBtn'),
+                contrastWarning: document.getElementById('contrastWarning'),
+                sizeSelect: document.getElementById('sizeSelect'),
+                eccSelect: document.getElementById('eccSelect'),
+                showBarcodeText: document.getElementById('showBarcodeText'),
+                qrOptionsBox: document.getElementById('qrOptionsBox'),
+                barcodeOptionsBox: document.getElementById('barcodeOptionsBox'),
+                activeTypeBadge: document.getElementById('activeTypeBadge'),
+                previewWrapper: document.getElementById('previewWrapper'),
+                emptyState: document.getElementById('emptyState'),
+                emptyStateMessage: document.getElementById('emptyStateMessage'),
+                dimensionInfo: document.getElementById('dimensionInfo'),
+                downloadPngBtn: document.getElementById('downloadPngBtn'),
+                downloadSvgBtn: document.getElementById('downloadSvgBtn'),
+                copyImageBtn: document.getElementById('copyImageBtn'),
+                copyTextBtn: document.getElementById('copyTextBtn'),
+                toastContainer: document.getElementById('toastContainer')
+            };
+
+            // --- Inisialisasi Tema (Mengikuti Sistem atau LocalStorage) ---
+            function initTheme() {
+                const savedTheme = localStorage.getItem('kodeku-theme');
+                if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    els.html.classList.add('dark');
+                } else {
+                    els.html.classList.remove('dark');
+                }
+            }
+
+            els.themeToggle.addEventListener('click', () => {
+                els.html.classList.toggle('dark');
+                const isDark = els.html.classList.contains('dark');
+                localStorage.setItem('kodeku-theme', isDark ? 'dark' : 'light');
+            });
+
+            // --- Sistem Notifikasi Toast ---
+            function showToast(message, type = 'success') {
+                const toast = document.createElement('div');
+                const bgClass = type === 'error' 
+                    ? 'bg-rose-600 text-white' 
+                    : 'bg-slate-900 dark:bg-indigo-600 text-white';
+                
+                toast.className = `${bgClass} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
+                toast.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        ${type === 'error' 
+                            ? '<path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />'
+                            : '<path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />'}
+                    </svg>
+                    <span>${message}</span>
+                `;
+                els.toastContainer.appendChild(toast);
+
+                requestAnimationFrame(() => {
+                    toast.classList.remove('translate-y-2', 'opacity-0');
+                });
+
+                setTimeout(() => {
+                    toast.classList.add('translate-y-2', 'opacity-0');
+                    setTimeout(() => toast.remove(), 300);
+                }, 2800);
+            }
+
+            // --- Validasi Input URL / Teks ---
+            function validateInput(value) {
+                const trimmed = value.trim();
+                if (!trimmed) {
+                    setBadgeState('empty', 'Kosong');
+                    return false;
+                }
+
+                // Cek apakah format URL valid (dengan http/https atau domain umum)
+                const urlPattern = /^(https?:\/\/)?([\w-]+\.)+[\w-]+(\/[\w- ./?%&=+#~]*)?$/i;
+                if (urlPattern.test(trimmed)) {
+                    const hasProtocol = /^https?:\/\//i.test(trimmed);
+                    if (hasProtocol) {
+                        setBadgeState('url', 'URL Valid');
+                        els.helperNote.textContent = 'Format tautan web terdeteksi dan siap dipindai.';
+                    } else {
+                        setBadgeState('url-hint', 'Domain / Tautan');
+                        els.helperNote.textContent = 'Tips: Tambahkan https:// di depan agar otomatis terbuka di browser.';
+                    }
+                } else {
+                    setBadgeState('text', 'Teks Biasa');
+                    els.helperNote.textContent = `Panjang karakter: ${trimmed.length} karakter.`;
+                }
+                return true;
+            }
+
+            function setBadgeState(status, label) {
+                els.validationText.textContent = label;
+                const badge = els.validationBadge;
+                const dot = badge.querySelector('span:first-child');
+
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border transition-colors';
+                
+                if (status === 'url') {
+                    badge.classList.add('bg-emerald-100', 'text-emerald-800', 'border-emerald-200', 'dark:bg-emerald-950/60', 'dark:text-emerald-400', 'dark:border-emerald-800/50');
+                    dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+                } else if (status === 'url-hint' || status === 'text') {
+                    badge.classList.add('bg-sky-100', 'text-sky-800', 'border-sky-200', 'dark:bg-sky-950/60', 'dark:text-sky-400', 'dark:border-sky-800/50');
+                    dot.className = 'w-1.5 h-1.5 rounded-full bg-sky-500';
+                } else {
+                    badge.classList.add('bg-slate-100', 'text-slate-600', 'border-slate-200', 'dark:bg-slate-800', 'dark:text-slate-400', 'dark:border-slate-700');
+                    dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
+                }
+            }
+
+            // --- Cek Kontras Warna ---
+            function checkColorContrast(hex1, hex2) {
+                const getLuminance = (hex) => {
+                    const rgb = parseInt(hex.slice(1), 16);
+                    const r = ((rgb >> 16) & 0xff) / 255;
+                    const g = ((rgb >> 8) & 0xff) / 255;
+                    const b = (rgb & 0xff) / 255;
+                    const a = [r, g, b].map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+                    return a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722;
+                };
+                const l1 = getLuminance(hex1);
+                const l2 = getLuminance(hex2);
+                const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+                
+                if (ratio < 2.5) {
+                    els.contrastWarning.classList.remove('hidden');
+                } else {
+                    els.contrastWarning.classList.add('hidden');
+                }
+            }
+
+            // --- Generator SVG untuk QR Code (Mendukung UTF-8 & Kustomisasi Penuh) ---
+            function buildQrSvg(text, sizePx, fg, bg, eccLevel) {
+                // Konversi string UTF-8 ke byte string agar karakter khusus/emoji aman
+                const utf8Text = unescape(encodeURIComponent(text));
+                const qr = qrcode(0, eccLevel);
+                qr.addData(utf8Text, 'Byte');
+                qr.make();
+
+                const moduleCount = qr.getModuleCount();
+                const quietZone = 4; // Margin standar QR Code (4 modul)
+                const totalModules = moduleCount + quietZone * 2;
+                
+                let rects = '';
+                for (let row = 0; row < moduleCount; row++) {
+                    for (let col = 0; col < moduleCount; col++) {
+                        if (qr.isDark(row, col)) {
+                            const x = col + quietZone;
+                            const y = row + quietZone;
+                            // shape-rendering="crispEdges" mencegah celah halus antar kotak
+                            rects += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${fg}"/>`;
+                        }
+                    }
+                }
+
+                return `<svg xmlns="http://www.w3.org/2000/svg" width="${sizePx}" height="${sizePx}" viewBox="0 0 ${totalModules} ${totalModules}" shape-rendering="crispEdges">
+                    <rect width="100%" height="100%" fill="${bg}"/>
+                    ${rects}
+                </svg>`;
+            }
+
+            // --- Generator SVG untuk Barcode 1D (Code128 via JsBarcode) ---
+            function buildBarcodeSvg(text, preset, fg, bg, displayValue) {
+                const tempSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                JsBarcode(tempSvg, text, {
+                    format: 'CODE128',
+                    lineColor: fg,
+                    background: bg,
+                    width: preset.barcodeWidth,
+                    height: preset.barcodeHeight,
+                    displayValue: displayValue,
+                    font: 'Inter, monospace',
+                    fontSize: preset.fontSize,
+                    margin: 16,
+                    flat: true
+                });
+
+                const width = Math.round(parseFloat(tempSvg.getAttribute('width')) || 300);
+                const height = Math.round(parseFloat(tempSvg.getAttribute('height')) || 120);
+                tempSvg.setAttribute('width', width);
+                tempSvg.setAttribute('height', height);
+
+                const serializer = new XMLSerializer();
+                return {
+                    svgString: serializer.serializeToString(tempSvg),
+                    width,
+                    height
+                };
+            }
+
+            // --- Fungsi Utama Render Pratinjau ---
+            function renderCode() {
+                const isValid = validateInput(state.text);
+                checkColorContrast(state.fgColor, state.bgColor);
+
+                if (!isValid) {
+                    els.previewWrapper.classList.add('hidden');
+                    els.emptyState.classList.remove('hidden');
+                    els.emptyStateMessage.textContent = 'Ketik tautan atau teks untuk membuat kode';
+                    els.dimensionInfo.textContent = 'Dimensi Ekspor: -';
+                    toggleActionButtons(false);
+                    state.currentSvgString = '';
+                    return;
+                }
+
+                try {
+                    const preset = sizePresets[state.size];
+                    let svgOutput = '';
+
+                    if (state.type === 'qr') {
+                        const dim = preset.qrSize;
+                        svgOutput = buildQrSvg(state.text.trim(), dim, state.fgColor, state.bgColor, state.ecc);
+                        state.exportWidth = dim;
+                        state.exportHeight = dim;
+                    } else {
+                        // Validasi karakter ASCII untuk Code128
+                        if (/[^\x00-\x7F]/.test(state.text)) {
+                            throw new Error('Barcode 1D Code128 hanya mendukung karakter standar (huruf, angka, dan simbol ASCII).');
+                        }
+                        const res = buildBarcodeSvg(state.text.trim(), preset, state.fgColor, state.bgColor, state.showBarcodeText);
+                        svgOutput = res.svgString;
+                        state.exportWidth = res.width;
+                        state.exportHeight = res.height;
+                    }
+
+                    state.currentSvgString = svgOutput;
+                    els.previewWrapper.innerHTML = svgOutput;
+
+                    // Sesuaikan tampilan SVG di kotak pratinjau agar selalu proporsional & tidak meluber
+                    const renderedSvg = els.previewWrapper.querySelector('svg');
+                    if (renderedSvg) {
+                        renderedSvg.style.maxWidth = '100%';
+                        renderedSvg.style.maxHeight = '260px';
+                        renderedSvg.style.width = 'auto';
+                        renderedSvg.style.height = 'auto';
+                        renderedSvg.style.display = 'block';
+                    }
+
+                    els.previewWrapper.classList.remove('hidden');
+                    els.emptyState.classList.add('hidden');
+                    els.dimensionInfo.textContent = `Dimensi Ekspor: ${state.exportWidth} × ${state.exportHeight} px`;
+                    toggleActionButtons(true);
+
+                } catch (err) {
+                    els.previewWrapper.classList.add('hidden');
+                    els.emptyState.classList.remove('hidden');
+                    els.emptyStateMessage.textContent = err.message || 'Teks terlalu panjang atau tidak didukung format ini.';
+                    els.dimensionInfo.textContent = 'Dimensi Ekspor: -';
+                    toggleActionButtons(false);
+                    state.currentSvgString = '';
+                }
+            }
+
+            function toggleActionButtons(enabled) {
+                els.downloadPngBtn.disabled = !enabled;
+                els.downloadSvgBtn.disabled = !enabled;
+                els.copyImageBtn.disabled = !enabled;
+                els.copyTextBtn.disabled = !enabled;
+            }
+
+            // --- Konversi SVG String ke Canvas PNG Blob ---
+            function svgToPngBlob(svgString, width, height) {
+                return new Promise((resolve, reject) => {
+                    const img = new Image();
+                    const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+                    const url = URL.createObjectURL(svgBlob);
+
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = state.bgColor;
+                        ctx.fillRect(0, 0, width, height);
+                        ctx.drawImage(img, 0, 0, width, height);
+                        URL.revokeObjectURL(url);
+
+                        canvas.toBlob((blob) => {
+                            if (blob) resolve(blob);
+                            else reject(new Error('Gagal mengonversi gambar ke PNG.'));
+                        }, 'image/png');
+                    };
+
+                    img.onerror = () => {
+                        URL.revokeObjectURL(url);
+                        reject(new Error('Gagal memuat SVG untuk ekspor.'));
+                    };
+
+                    img.src = url;
+                });
+            }
+
+            // --- Fungsi Unduh File ---
+            function triggerDownload(blob, filename) {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }
+
+            function getSanitizedFilename(ext) {
+                const prefix = state.type === 'qr' ? 'qrcode' : 'barcode';
+                const cleanSlug = state.text.trim()
+                    .replace(/^https?:\/\//i, '')
+                    .replace(/[^a-zA-Z0-9]/g, '_')
+                    .replace(/_+/g, '_')
+                    .substring(0, 24)
+                    .replace(/^_|_$/g, '') || 'kode';
+                return `${prefix}_${cleanSlug}.${ext}`;
+            }
+
+            // --- Event Listeners Input & Pengaturan ---
+            els.inputData.addEventListener('input', (e) => {
+                state.text = e.target.value;
+                renderCode();
+            });
+
+            els.clearInputBtn.addEventListener('click', () => {
+                els.inputData.value = '';
+                state.text = '';
+                els.inputData.focus();
+                renderCode();
+            });
+
+            // Pemilih Jenis Kode (QR vs Barcode)
+            document.querySelectorAll('.code-type-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const selectedType = btn.dataset.type;
+                    if (state.type === selectedType) return;
+                    state.type = selectedType;
+
+                    // Perbarui gaya tombol aktif
+                    document.querySelectorAll('.code-type-btn').forEach(b => {
+                        const isSelected = b.dataset.type === selectedType;
+                        const iconBox = b.querySelector('div:first-child');
+                        if (isSelected) {
+                            b.className = 'code-type-btn flex items-center gap-3.5 p-4 rounded-xl border-2 border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30 text-left transition-all';
+                            iconBox.className = 'w-10 h-10 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0';
+                        } else {
+                            b.className = 'code-type-btn flex items-center gap-3.5 p-4 rounded-xl border-2 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-900 text-left transition-all';
+                            iconBox.className = 'w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0';
+                        }
+                    });
+
+                    // Tampilkan opsi khusus sesuai jenis kode
+                    if (selectedType === 'qr') {
+                        els.qrOptionsBox.classList.remove('hidden');
+                        els.barcodeOptionsBox.classList.add('hidden');
+                        els.activeTypeBadge.textContent = 'QR Code';
+                    } else {
+                        els.qrOptionsBox.classList.add('hidden');
+                        els.barcodeOptionsBox.classList.remove('hidden');
+                        els.activeTypeBadge.textContent = 'Barcode 1D (Code128)';
+                    }
+
+                    renderCode();
+                });
+            });
+
+            // Pemilih Warna
+            els.fgColor.addEventListener('input', (e) => {
+                state.fgColor = e.target.value;
+                els.fgHexText.textContent = state.fgColor.toUpperCase();
+                renderCode();
+            });
+
+            els.bgColor.addEventListener('input', (e) => {
+                state.bgColor = e.target.value;
+                els.bgHexText.textContent = state.bgColor.toUpperCase();
+                renderCode();
+            });
+
+            els.resetColorsBtn.addEventListener('click', () => {
+                state.fgColor = '#0f172a';
+                state.bgColor = '#ffffff';
+                els.fgColor.value = state.fgColor;
+                els.bgColor.value = state.bgColor;
+                els.fgHexText.textContent = '#0F172A';
+                els.bgHexText.textContent = '#FFFFFF';
+                renderCode();
+                showToast('Warna dikembalikan ke pengaturan awal.');
+            });
+
+            // Ukuran & Opsi Tambahan
+            els.sizeSelect.addEventListener('change', (e) => {
+                state.size = e.target.value;
+                renderCode();
+            });
+
+            els.eccSelect.addEventListener('change', (e) => {
+                state.ecc = e.target.value;
+                renderCode();
+            });
+
+            els.showBarcodeText.addEventListener('change', (e) => {
+                state.showBarcodeText = e.target.checked;
+                renderCode();
+            });
+
+            // --- Event Listeners Unduh & Salin ---
+            els.downloadPngBtn.addEventListener('click', async () => {
+                if (!state.currentSvgString) return;
+                try {
+                    const blob = await svgToPngBlob(state.currentSvgString, state.exportWidth, state.exportHeight);
+                    triggerDownload(blob, getSanitizedFilename('png'));
+                    showToast('File PNG berhasil diunduh!');
+                } catch (err) {
+                    showToast('Gagal mengunduh PNG.', 'error');
+                }
+            });
+
+            els.downloadSvgBtn.addEventListener('click', () => {
+                if (!state.currentSvgString) return;
+                const blob = new Blob([state.currentSvgString], { type: 'image/svg+xml;charset=utf-8' });
+                triggerDownload(blob, getSanitizedFilename('svg'));
+                showToast('File vektor SVG berhasil diunduh!');
+            });
+
+            // Salin Gambar PNG ke Clipboard
+            els.copyImageBtn.addEventListener('click', async () => {
+                if (!state.currentSvgString) return;
+                try {
+                    const blob = await svgToPngBlob(state.currentSvgString, state.exportWidth, state.exportHeight);
+                    if (navigator.clipboard && window.ClipboardItem) {
+                        await navigator.clipboard.write([
+                            new ClipboardItem({ 'image/png': blob })
+                        ]);
+                        showToast('Gambar berhasil disalin ke papan klip!');
+                    } else {
+                        throw new Error('Clipboard gambar tidak didukung browser ini.');
+                    }
+                } catch (err) {
+                    showToast('Browser membatasi salin gambar langsung. Silakan gunakan tombol Unduh PNG.', 'error');
+                }
+            });
+
+            // Salin Tautan / Teks ke Clipboard (Menggunakan fallback document.execCommand('copy') yang andal di iFrame)
+            els.copyTextBtn.addEventListener('click', () => {
+                const textToCopy = state.text.trim();
+                if (!textToCopy) return;
+
+                const tempTextarea = document.createElement('textarea');
+                tempTextarea.value = textToCopy;
+                tempTextarea.style.position = 'fixed';
+                tempTextarea.style.left = '-9999px';
+                document.body.appendChild(tempTextarea);
+                tempTextarea.select();
+
+                try {
+                    const successful = document.execCommand('copy');
+                    if (successful) {
+                        showToast('Tautan/teks berhasil disalin ke papan klip!');
+                    } else {
+                        showToast('Gagal menyalin teks.', 'error');
+                    }
+                } catch (err) {
+                    showToast('Gagal menyalin teks.', 'error');
+                } finally {
+                    document.body.removeChild(tempTextarea);
+                }
+            });
+
+            // Jalankan inisialisasi pertama kali
+            initTheme();
+            renderCode();
+        });
+    </script>
+</body>
+</html>
