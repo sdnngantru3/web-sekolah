@@ -99,6 +99,70 @@
                     </p>
                 </div>
 
+                <!-- 1B. Input Judul / Label Barcode (Opsional) -->
+                <div class="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <label for="inputTitle" class="block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                            Judul / Label Barcode <span class="text-xs font-normal text-slate-400">(Opsional)</span>
+                        </label>
+                        <span class="text-[11px] font-medium text-indigo-600 dark:text-indigo-400">Ikut terunduh di PNG & SVG</span>
+                    </div>
+
+                    <div class="relative">
+                        <input 
+                            type="text" 
+                            id="inputTitle" 
+                            value="" 
+                            maxlength="60"
+                            placeholder="Contoh: WiFi Tamu, Meja 05, Produk A..."
+                            class="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm transition-all"
+                        >
+                        <button id="clearTitleBtn" type="button" title="Hapus judul" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Pengaturan Posisi, Ukuran & Ketebalan Judul -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-0.5">
+                        <!-- Posisi Judul -->
+                        <div>
+                            <label for="titlePositionSelect" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
+                                Posisi Judul
+                            </label>
+                            <select id="titlePositionSelect" class="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="top" selected>Di Atas Kode</option>
+                                <option value="bottom">Di Bawah Kode</option>
+                            </select>
+                        </div>
+
+                        <!-- Ukuran Teks Judul -->
+                        <div>
+                            <label for="titleSizeSelect" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
+                                Ukuran Teks
+                            </label>
+                            <select id="titleSizeSelect" class="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="small">Kecil</option>
+                                <option value="medium" selected>Sedang</option>
+                                <option value="large">Besar</option>
+                            </select>
+                        </div>
+
+                        <!-- Ketebalan Teks Judul -->
+                        <div>
+                            <label for="titleWeightSelect" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
+                                Ketebalan Teks
+                            </label>
+                            <select id="titleWeightSelect" class="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="500">Normal (Medium)</option>
+                                <option value="700" selected>Tebal (Bold)</option>
+                                <option value="800">Ekstra Tebal</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- 2. Pilihan Jenis Kode (QR Code vs Barcode 1D) -->
                 <div>
                     <label class="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-3">
@@ -299,6 +363,10 @@
             // --- State Aplikasi ---
             const state = {
                 text: 'https://www.google.com',
+                title: '',
+                titlePosition: 'top', // 'top' atau 'bottom'
+                titleSize: 'medium',  // 'small', 'medium', 'large'
+                titleWeight: '700',   // '500', '700', '800'
                 type: 'qr', // 'qr' atau 'barcode'
                 fgColor: '#0f172a',
                 bgColor: '#ffffff',
@@ -312,10 +380,17 @@
 
             // Konfigurasi dimensi berdasarkan pilihan ukuran
             const sizePresets = {
-                small:  { qrSize: 256, barcodeWidth: 1.5, barcodeHeight: 60,  fontSize: 12 },
-                medium: { qrSize: 400, barcodeWidth: 2.0, barcodeHeight: 90,  fontSize: 15 },
-                large:  { qrSize: 600, barcodeWidth: 3.0, barcodeHeight: 130, fontSize: 20 },
-                xlarge: { qrSize: 900, barcodeWidth: 4.0, barcodeHeight: 180, fontSize: 26 }
+                small:  { qrSize: 256, barcodeWidth: 1.5, barcodeHeight: 60,  fontSize: 12, titleScale: 0.75 },
+                medium: { qrSize: 400, barcodeWidth: 2.0, barcodeHeight: 90,  fontSize: 15, titleScale: 1.0  },
+                large:  { qrSize: 600, barcodeWidth: 3.0, barcodeHeight: 130, fontSize: 20, titleScale: 1.4  },
+                xlarge: { qrSize: 900, barcodeWidth: 4.0, barcodeHeight: 180, fontSize: 26, titleScale: 1.9  }
+            };
+
+            // Konfigurasi ukuran dasar teks judul
+            const titleBaseSizes = {
+                small: 15,
+                medium: 20,
+                large: 26
             };
 
             // --- Referensi Elemen DOM ---
@@ -324,6 +399,11 @@
                 themeToggle: document.getElementById('themeToggle'),
                 inputData: document.getElementById('inputData'),
                 clearInputBtn: document.getElementById('clearInputBtn'),
+                inputTitle: document.getElementById('inputTitle'),
+                clearTitleBtn: document.getElementById('clearTitleBtn'),
+                titlePositionSelect: document.getElementById('titlePositionSelect'),
+                titleSizeSelect: document.getElementById('titleSizeSelect'),
+                titleWeightSelect: document.getElementById('titleWeightSelect'),
                 validationBadge: document.getElementById('validationBadge'),
                 validationText: document.getElementById('validationText'),
                 helperNote: document.getElementById('helperNote'),
@@ -486,10 +566,16 @@
                     }
                 }
 
-                return `<svg xmlns="http://www.w3.org/2000/svg" width="${sizePx}" height="${sizePx}" viewBox="0 0 ${totalModules} ${totalModules}" shape-rendering="crispEdges">
+                const svgString = `<svg xmlns="http://www.w3.org/2000/svg" width="${sizePx}" height="${sizePx}" viewBox="0 0 ${totalModules} ${totalModules}" shape-rendering="crispEdges">
                     <rect width="100%" height="100%" fill="${bg}"/>
                     ${rects}
                 </svg>`;
+
+                return {
+                    svgString,
+                    width: sizePx,
+                    height: sizePx
+                };
             }
 
             // --- Generator SVG untuk Barcode 1D (Code128 via JsBarcode) ---
@@ -521,6 +607,108 @@
                 };
             }
 
+            // --- Escape karakter khusus XML/SVG ---
+            function escapeXml(unsafe) {
+                return unsafe.replace(/[<>&'"]/g, (c) => {
+                    switch (c) {
+                        case '<': return '&lt;';
+                        case '>': return '&gt;';
+                        case '&': return '&amp;';
+                        case '\'': return '&apos;';
+                        case '"': return '&quot;';
+                    }
+                });
+            }
+
+            // --- Membungkus Teks Judul Panjang Menjadi Beberapa Baris ---
+            function wrapTitleLines(titleText, maxWidthPx, fontSizePx) {
+                const avgCharWidth = fontSizePx * 0.56;
+                const maxCharsPerLine = Math.max(10, Math.floor(maxWidthPx / avgCharWidth));
+                const words = titleText.split(/\s+/);
+                const lines = [];
+                let currentLine = '';
+
+                words.forEach((word) => {
+                    if ((currentLine + ' ' + word).trim().length <= maxCharsPerLine) {
+                        currentLine = (currentLine + ' ' + word).trim();
+                    } else {
+                        if (currentLine) lines.push(currentLine);
+                        if (word.length > maxCharsPerLine) {
+                            // Pecah kata yang sangat panjang agar tidak terpotong
+                            let remaining = word;
+                            while (remaining.length > maxCharsPerLine) {
+                                lines.push(remaining.slice(0, maxCharsPerLine));
+                                remaining = remaining.slice(maxCharsPerLine);
+                            }
+                            currentLine = remaining;
+                        } else {
+                            currentLine = word;
+                        }
+                    }
+                });
+
+                if (currentLine) lines.push(currentLine);
+                return lines;
+            }
+
+            // --- Menggabungkan SVG Kode dengan Judul / Label ke dalam Satu SVG Utuh ---
+            function composeWithTitle(baseSvgString, codeWidth, codeHeight, preset) {
+                const cleanTitle = state.title.trim();
+                if (!cleanTitle) {
+                    return {
+                        svgString: baseSvgString,
+                        width: codeWidth,
+                        height: codeHeight
+                    };
+                }
+
+                const fontSize = Math.round(titleBaseSizes[state.titleSize] * preset.titleScale);
+                const lineHeight = Math.round(fontSize * 1.3);
+                const sidePadding = Math.round(20 * preset.titleScale);
+                const verticalPadding = Math.round(14 * preset.titleScale);
+
+                // Pastikan lebar kanvas cukup untuk menampung judul tanpa terlalu sempit
+                const minWidthForTitle = Math.min(Math.max(codeWidth, Math.round(codeWidth * 1.15)), codeWidth + 140);
+                const totalWidth = Math.max(codeWidth, minWidthForTitle);
+                const usableTextWidth = totalWidth - sidePadding * 2;
+
+                const lines = wrapTitleLines(cleanTitle, usableTextWidth, fontSize);
+                const titleBlockHeight = lines.length * lineHeight + verticalPadding;
+                const totalHeight = codeHeight + titleBlockHeight;
+
+                const isTop = state.titlePosition === 'top';
+                const codeOffsetX = Math.round((totalWidth - codeWidth) / 2);
+                const codeOffsetY = isTop ? titleBlockHeight : 0;
+
+                // Titik awal Y teks judul
+                const startTextY = isTop
+                    ? verticalPadding + Math.round(fontSize * 0.85)
+                    : codeHeight + Math.round(verticalPadding * 0.45) + Math.round(fontSize * 0.85);
+
+                const textElements = lines.map((line, idx) => {
+                    const y = startTextY + idx * lineHeight;
+                    return `<text x="${totalWidth / 2}" y="${y}" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="${fontSize}" font-weight="${state.titleWeight}" fill="${state.fgColor}">${escapeXml(line)}</text>`;
+                }).join('\n');
+
+                // Sisipkan SVG kode sebagai nested <svg> agar atribut viewBox & dimensi aslinya tetap presisi
+                const innerCodeSvg = baseSvgString.replace(
+                    /^<svg\b([^>]*)>/i,
+                    `<svg x="${codeOffsetX}" y="${codeOffsetY}"$1>`
+                );
+
+                const combinedSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${totalWidth}" height="${totalHeight}" viewBox="0 0 ${totalWidth} ${totalHeight}">
+                    <rect width="100%" height="100%" fill="${state.bgColor}"/>
+                    ${innerCodeSvg}
+                    ${textElements}
+                </svg>`;
+
+                return {
+                    svgString: combinedSvg,
+                    width: totalWidth,
+                    height: totalHeight
+                };
+            }
+
             // --- Fungsi Utama Render Pratinjau ---
             function renderCode() {
                 const isValid = validateInput(state.text);
@@ -538,32 +726,32 @@
 
                 try {
                     const preset = sizePresets[state.size];
-                    let svgOutput = '';
+                    let baseResult;
 
                     if (state.type === 'qr') {
                         const dim = preset.qrSize;
-                        svgOutput = buildQrSvg(state.text.trim(), dim, state.fgColor, state.bgColor, state.ecc);
-                        state.exportWidth = dim;
-                        state.exportHeight = dim;
+                        baseResult = buildQrSvg(state.text.trim(), dim, state.fgColor, state.bgColor, state.ecc);
                     } else {
                         // Validasi karakter ASCII untuk Code128
                         if (/[^\x00-\x7F]/.test(state.text)) {
                             throw new Error('Barcode 1D Code128 hanya mendukung karakter standar (huruf, angka, dan simbol ASCII).');
                         }
-                        const res = buildBarcodeSvg(state.text.trim(), preset, state.fgColor, state.bgColor, state.showBarcodeText);
-                        svgOutput = res.svgString;
-                        state.exportWidth = res.width;
-                        state.exportHeight = res.height;
+                        baseResult = buildBarcodeSvg(state.text.trim(), preset, state.fgColor, state.bgColor, state.showBarcodeText);
                     }
 
-                    state.currentSvgString = svgOutput;
-                    els.previewWrapper.innerHTML = svgOutput;
+                    // Gabungkan dengan Judul / Label jika diisi
+                    const finalResult = composeWithTitle(baseResult.svgString, baseResult.width, baseResult.height, preset);
+
+                    state.currentSvgString = finalResult.svgString;
+                    state.exportWidth = finalResult.width;
+                    state.exportHeight = finalResult.height;
+                    els.previewWrapper.innerHTML = finalResult.svgString;
 
                     // Sesuaikan tampilan SVG di kotak pratinjau agar selalu proporsional & tidak meluber
                     const renderedSvg = els.previewWrapper.querySelector('svg');
                     if (renderedSvg) {
                         renderedSvg.style.maxWidth = '100%';
-                        renderedSvg.style.maxHeight = '260px';
+                        renderedSvg.style.maxHeight = '280px';
                         renderedSvg.style.width = 'auto';
                         renderedSvg.style.height = 'auto';
                         renderedSvg.style.display = 'block';
@@ -637,11 +825,16 @@
 
             function getSanitizedFilename(ext) {
                 const prefix = state.type === 'qr' ? 'qrcode' : 'barcode';
-                const cleanSlug = state.text.trim()
-                    .replace(/^https?:\/\//i, '')
-                    .replace(/[^a-zA-Z0-9]/g, '_')
-                    .replace(/_+/g, '_')
-                    .substring(0, 24)
+                // Prioritaskan judul barcode sebagai nama file jika diisi agar mudah dikenali & tidak tertukar
+                const sourceName = state.title.trim()
+                    ? state.title.trim()
+                    : state.text.trim().replace(/^https?:\/\//i, '');
+
+                const cleanSlug = sourceName
+                    .replace(/[^a-zA-Z0-9\s-]/g, '_')
+                    .trim()
+                    .replace(/[\s_]+/g, '_')
+                    .substring(0, 36)
                     .replace(/^_|_$/g, '') || 'kode';
                 return `${prefix}_${cleanSlug}.${ext}`;
             }
@@ -656,6 +849,36 @@
                 els.inputData.value = '';
                 state.text = '';
                 els.inputData.focus();
+                renderCode();
+            });
+
+            // Event Listeners Judul / Label Barcode
+            els.inputTitle.addEventListener('input', (e) => {
+                state.title = e.target.value;
+                els.clearTitleBtn.classList.toggle('hidden', !state.title.length);
+                renderCode();
+            });
+
+            els.clearTitleBtn.addEventListener('click', () => {
+                els.inputTitle.value = '';
+                state.title = '';
+                els.clearTitleBtn.classList.add('hidden');
+                els.inputTitle.focus();
+                renderCode();
+            });
+
+            els.titlePositionSelect.addEventListener('change', (e) => {
+                state.titlePosition = e.target.value;
+                renderCode();
+            });
+
+            els.titleSizeSelect.addEventListener('change', (e) => {
+                state.titleSize = e.target.value;
+                renderCode();
+            });
+
+            els.titleWeightSelect.addEventListener('change', (e) => {
+                state.titleWeight = e.target.value;
                 renderCode();
             });
 
