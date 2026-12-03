@@ -387,7 +387,7 @@ body.drawer-open { overflow: hidden; }
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, rgba(7,30,23,0.9) 0%, rgba(15,107,82,0.7) 100%);
+  background: transparent;
   z-index: 1;
   pointer-events: none;
   border-radius: var(--radius-card);
@@ -398,7 +398,7 @@ body.drawer-open { overflow: hidden; }
   inset: 0;
   z-index: 0;
   background-size: cover;
-  background-position: center;
+  background-position: center top;
   transition: background-image 1.5s ease-in-out;
 }
 
@@ -1051,21 +1051,44 @@ body.drawer-open { overflow: hidden; }
 .stats-panel {
   position: relative;
   overflow: hidden;
-  background: #071e17; /* Warna dasar gelap jika foto belum dimuat */
+  background: #071e17;
+  /* Batasi lebar kotak agar pas dengan proporsi foto (tidak gepeng & tidak terlalu nge-zoom) */
+  max-width: 960px; 
+  margin-inline: auto; /* Posisi kotak tetap di tengah layar */
+  min-height: 540px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
 .stats-bg-slider {
   position: absolute;
   inset: 0;
   z-index: 0;
+  perspective: 1800px; /* Memberikan kedalaman 3D seperti buku */
+  overflow: hidden;
+}
+
+.stats-bg-page {
+  position: absolute;
+  inset: 0;
   background-size: cover;
   background-position: center;
-  transition: background-image 1.5s ease-in-out;
+  transform-origin: left center; /* Poros lipatan buku di sisi kiri */
+  backface-visibility: hidden;
+  transition: transform 1.4s cubic-bezier(0.645, 0.045, 0.355, 1), opacity 1.2s ease;
+}
+
+/* Efek animasi halaman yang menutup/membuka ke kiri */
+.stats-bg-page.flip-out {
+  transform: rotateY(-105deg);
+  opacity: 0;
+  box-shadow: 20px 0 40px rgba(0, 0, 0, 0.6); /* Bayangan lipatan kertas */
 }
 .stats-panel::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, rgba(7,30,23,0.9) 0%, rgba(15,107,82,0.7) 100%);
+  background: transparent;
   z-index: 1;
   pointer-events: none;
   border-radius: var(--radius-card);
@@ -1073,6 +1096,10 @@ body.drawer-open { overflow: hidden; }
 .stats-panel > *:not(.stats-bg-slider) {
   position: relative;
   z-index: 2;
+}
+.stats-title,
+.stats-panel .eyebrow--light {
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
 }
 /* === END PATCH === */
 </style>
@@ -4168,7 +4195,7 @@ document.addEventListener('click', (e) => {
 // === PATCH: LOGIKA SLIDER BACKGROUND STATISTIK ===
 let statsBgInterval = null;
 
-// 1. Fungsi untuk memuat foto dari Supabase (Khusus purpose: 'stats_bg')
+// 1. Fungsi untuk memuat foto dari Supabase dengan efek membuka buku
 async function loadStatsBackgrounds() {
   try {
     const { data, error } = await supabaseClient
@@ -4182,26 +4209,43 @@ async function loadStatsBackgrounds() {
     const slider = document.getElementById('statsBgSlider');
     if (!slider) return;
 
-    // Jika tidak ada foto di database, pakai gambar default (background.jpg)
-    if (!data || data.length === 0) {
-      slider.style.backgroundImage = "url('background.jpg')";
-      return;
-    }
+    // Kumpulkan URL foto (atau pakai default jika kosong)
+    const images = (!data || data.length === 0)
+      ? ["url('background.jpg')"]
+      : data.map(f => `url('${f.secure_url}')`);
 
-    // Kumpulkan semua URL foto
-    const images = data.map(f => `url('${f.secure_url}')`);
     let currentIndex = 0;
 
-    // Set foto pertama
-    slider.style.backgroundImage = images[0];
+    // Buat lapisan halaman awal di dalam slider
+    slider.innerHTML = `<div class="stats-bg-page" style="background-image: ${images[0]}; z-index: 2;"></div>`;
 
-    // Jika ada lebih dari 1 foto, jalankan slider otomatis
+    // Jika ada lebih dari 1 foto, jalankan animasi membuka buku setiap 5 detik
     if (images.length > 1) {
       clearInterval(statsBgInterval);
       statsBgInterval = setInterval(() => {
-        currentIndex = (currentIndex + 1) % images.length;
-        slider.style.backgroundImage = images[currentIndex];
-      }, 5000); // Berganti setiap 5 detik
+        const nextIndex = (currentIndex + 1) % images.length;
+        const currentPage = slider.querySelector('.stats-bg-page');
+
+        // Buat halaman baru di bawah halaman saat ini
+        const nextPage = document.createElement('div');
+        nextPage.className = 'stats-bg-page';
+        nextPage.style.backgroundImage = images[nextIndex];
+        nextPage.style.zIndex = '1';
+        slider.appendChild(nextPage);
+
+        // Trigger animasi buka buku pada halaman atas
+        requestAnimationFrame(() => {
+          if (currentPage) currentPage.classList.add('flip-out');
+        });
+
+        // Setelah animasi selesai (1.4 detik), hapus halaman lama & naikkan posisi halaman baru
+        setTimeout(() => {
+          if (currentPage) currentPage.remove();
+          nextPage.style.zIndex = '2';
+        }, 1400);
+
+        currentIndex = nextIndex;
+      }, 5000);
     }
 
   } catch (err) {
