@@ -1,0 +1,5 @@
+websockets
+python-dotenv
+mcp
+requests
+pycryptodome
